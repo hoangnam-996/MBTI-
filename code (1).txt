@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Trắc nghiệm MBTI + CLB (Quiz chọn bộ câu hỏi)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root{
+      --accent:#e91e63;
+      --muted:#6b6b6b;
+      --card-bg:#fff;
+      --page-bg: linear-gradient(to right,#fce4ec,#f8bbd0);
+      --radius:12px;
+    }
+    *{box-sizing:border-box}
+    body{ font-family: 'Segoe UI',system-ui,Roboto,Arial; margin:0; padding:0; background:var(--page-bg); color:#222; }
+    .container{ max-width:1024px; margin:28px auto; background:var(--card-bg); padding:20px; border-radius:14px; box-shadow:0 8px 30px rgba(0,0,0,0.08); }
+    header{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+    h1{ color:var(--accent); margin:0; font-size:1.1rem; display:flex; align-items:center; gap:10px; }
+    .controls { display:flex; gap:8px; align-items:center; }
+
+    /* Logo area */
+    .logo-area{ height:86px; border:2px dashed rgba(0,0,0,0.06); border-radius:10px; display:flex; align-items:center; justify-content:center; margin-bottom:16px; background:linear-gradient(180deg,#fff,#fff9); color:var(--muted); cursor:pointer; overflow:hidden; }
+    .logo-area img{ max-height:86px; object-fit:contain; }
+
+    /* Start panel */
+    .start-panel{ display:flex; gap:16px; align-items:stretch; margin-bottom:16px; }
+    .start-left{ flex:1 1 520px; border-radius:var(--radius); padding:16px; background:linear-gradient(180deg,rgba(233,30,99,0.04),rgba(233,30,99,0.02)); display:flex; flex-direction:column; justify-content:space-between; min-height:140px; }
+    .title{ font-size:1.05rem; font-weight:700; color:var(--accent); margin-bottom:8px; }
+    .muted{ color:var(--muted); }
+    .options-row{ display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+    .btn{ padding:8px 12px; border-radius:10px; border:1px solid rgba(0,0,0,0.08); background:transparent; cursor:pointer; }
+    .btn.primary{ background:var(--accent); color:#fff; border:none; }
+
+    .start-right{ width:220px; border-radius:12px; border:1px dashed rgba(0,0,0,0.08); background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px; gap:8px; cursor:pointer; overflow:hidden; }
+    .start-right img{ width:100%; height:140px; object-fit:cover; border-radius:8px; display:block; }
+
+    /* About box */
+    .about{ margin-bottom:16px; border-radius:12px; padding:14px; background:linear-gradient(180deg,#fff,#fffefc); border:1px solid rgba(0,0,0,0.03); }
+    .about textarea{ width:100%; min-height:88px; border-radius:8px; padding:10px; border:1px solid rgba(0,0,0,0.08); font-size:0.95rem; }
+
+    /* Club grid: each box contains image + its list under */
+    .club-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-bottom:12px; }
+    .club-box{ border-radius:10px; background:#fff; border:1px solid rgba(0,0,0,0.04); padding:8px; display:flex; flex-direction:column; gap:8px; align-items:stretch; min-height:220px; }
+    .club-thumb{ height:110px; border-radius:8px; background:linear-gradient(180deg,#f7f7f7,#fff); border:1px dashed rgba(0,0,0,0.06); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .club-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .club-box .label{ font-weight:700; color:var(--accent); font-size:0.95rem; }
+    .club-list{ margin-top:6px; padding-left:14px; font-size:0.95rem; color:#222; overflow:auto; }
+
+    /* Pages (quiz + result) hidden until used */
+    .pages-wrapper{ margin-top:18px; }
+    .page{ display:none; }
+    .page.active{ display:block; }
+
+    /* Quiz styles */
+    .question{ margin:12px 0; }
+    .answers label{ display:block; margin:6px 0; padding:8px 10px; border-radius:8px; cursor:pointer; transition:background .12s; border:1px solid transparent; }
+    .controls-bottom{ display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:12px; flex-wrap:wrap; }
+
+    /* Result */
+    .result-card{ margin-top:18px; padding:18px; border-radius:10px; background: rgba(0,0,0,0.04); }
+    .result-grid{ display:flex; gap:16px; flex-wrap:wrap; margin-top:12px; }
+    .result-box{ flex:1 1 220px; padding:12px; border-radius:8px; background:#fff; border:1px solid rgba(0,0,0,0.04); }
+
+    /* Modal */
+    .modal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,0.45); display:none; align-items:center; justify-content:center; z-index:1000; }
+    .modal{ background:var(--card-bg); color:var(--text); width:min(560px,94%); border-radius:10px; padding:18px; box-shadow:0 10px 30px rgba(0,0,0,0.25); }
+    .modal h3{ margin:0 0 8px 0; color:var(--accent); }
+    .modal .row{ margin:8px 0; display:flex; gap:8px; flex-direction:column; }
+    .modal input[type="text"], .modal textarea, .modal select{ width:100%; padding:8px 10px; border-radius:8px; border:1px solid rgba(0,0,0,0.12); font-size:0.95rem; }
+    .modal textarea{ resize:vertical; min-height:60px; }
+    .modal .actions{ margin-top:12px; display:flex; gap:8px; justify-content:flex-end; }
+
+    @media (max-width:980px){ .start-panel{ flex-direction:column; } .start-right{ width:100%; height:140px; } .club-grid{ grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width:520px){ .club-grid{ grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <h1><i class="fas fa-user-circle"></i> Trắc nghiệm MBTI & Danh mục CLB</h1>
+      <div class="controls">
+        <button id="darkToggle" class="btn" title="Chế độ tối"><i class="fas fa-moon"></i></button>
+      </div>
+    </header>
+
+    <!-- Logo area -->
+    <div class="logo-area" id="logoArea">
+      <div id="logoPlaceholder">Khu vực chèn logo (click để chọn ảnh)</div>
+      <input type="file" id="logoInput" accept="image/*" style="display:none" />
+    </div>
+
+    <!-- Start panel (mở rộng: thêm chọn bộ câu hỏi) -->
+    <div class="start-panel">
+      <div class="start-left">
+        <div>
+          <div class="title">Bắt đầu làm MBTI</div>
+          <div class="muted">Chọn độ khó, chọn bộ câu hỏi và nhấn Bắt đầu</div>
+
+          <div class="options-row">
+            <div>
+              <div style="font-weight:700; margin-bottom:6px;">Độ khó</div>
+              <label><input type="radio" name="difficulty" value="basic" checked /> Cơ bản</label>
+              <label style="margin-left:8px;"><input type="radio" name="difficulty" value="advanced" /> Nâng cao</label>
+            </div>
+
+            <div>
+              <div style="font-weight:700; margin-bottom:6px;">Bộ câu hỏi</div>
+              <label><input type="radio" name="qset" value="20" checked /> 20 câu</label>
+              <label style="margin-left:8px;"><input type="radio" name="qset" value="15" /> 15 câu</label>
+            </div>
+
+            <div style="margin-left:auto;">
+              <div style="font-weight:700; margin-bottom:6px;">Preview / Help</div>
+              <button id="previewBtn" class="btn">Xem CLB</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="start-actions" style="margin-top:12px;">
+          <button id="startBtn" class="btn primary">Bắt đầu</button>
+          <div style="flex:1"></div>
+        </div>
+      </div>
+
+      <div class="start-right" id="startImageBox">
+        <div class="placeholder">Ảnh mô tả (click để chèn)</div>
+        <input type="file" id="startImageInput" accept="image/*" style="display:none" />
+      </div>
+    </div>
+
+    <!-- About / giới thiệu web -->
+    <div class="about">
+      <label style="font-weight:700; display:block; margin-bottom:8px;">Giới thiệu về website</label>
+      <textarea id="aboutText">Chèn thông tin giới thiệu về web ở đây. Ví dụ: Đây là nền tảng trắc nghiệm MBTI giúp bạn xác định xu hướng tính cách và gợi ý CLB phù hợp.</textarea>
+    </div>
+
+    <!-- Four club image boxes (dưới mỗi ảnh có list tương ứng) -->
+    <div class="club-grid">
+      <div class="club-box" data-index="1">
+        <div class="club-thumb" id="clubThumb1"><div class="placeholder">CLB 1 - Ảnh</div></div>
+        <div class="label">I. Học thuật & Phát triển Kỹ năng</div>
+        <div class="sub">Các CLB thuộc nhóm này:</div>
+        <input type="file" id="clubFile1" accept="image/*" style="display:none" />
+        <button class="btn" data-club="1">Chèn ảnh</button>
+        <ul class="club-list">
+          <li>Câu lạc bộ Tiếng Anh (1)</li>
+          <li>Câu lạc bộ Tiếng Nhật (2)</li>
+          <li>Câu lạc bộ Thương mại điện tử (3)</li>
+          <li>Câu lạc bộ Logistic (4)</li>
+          <li>Câu lạc bộ Lập trình (5)</li>
+          <li>Câu lạc bộ Sáng tạo khởi nghiệp (6)</li>
+          <li>Câu lạc bộ khoa học và công nghệ (7)</li>
+        </ul>
+      </div>
+
+      <div class="club-box" data-index="2">
+        <div class="club-thumb" id="clubThumb2"><div class="placeholder">CLB 2 - Ảnh</div></div>
+        <div class="label">II. Tình nguyện & Cộng đồng</div>
+        <div class="sub">Các CLB/Đội thuộc nhóm này:</div>
+        <input type="file" id="clubFile2" accept="image/*" style="display:none" />
+        <button class="btn" data-club="2">Chèn ảnh</button>
+        <ul class="club-list">
+          <li>Đội Thanh niên xung kích (8)</li>
+          <li>Đội SVTN khoa Kinh tế vận tải (9)</li>
+          <li>Đội SVTN khoa cơ khí (10)</li>
+          <li>Đội SVTN khoa công trình (11)</li>
+          <li>Đội SVTN khoa Công nghệ thông tin (12)</li>
+          <li>Đội TNVĐ Hiến máu nhân đạo (13)</li>
+          <li>Đội SVTN đồng hương Nghệ Tĩnh (14)</li>
+        </ul>
+      </div>
+
+      <div class="club-box" data-index="3">
+        <div class="club-thumb" id="clubThumb3"><div class="placeholder">CLB 3 - Ảnh</div></div>
+        <div class="label">III. Nghệ thuật & Sự kiện</div>
+        <div class="sub">Các CLB thuộc nhóm này:</div>
+        <input type="file" id="clubFile3" accept="image/*" style="display:none" />
+        <button class="btn" data-club="3">Chèn ảnh</button>
+        <ul class="club-list">
+          <li>Câu lạc bộ MC và sự kiện (15)</li>
+          <li>Câu lạc bộ Guitar (16)</li>
+          <li>Đội Lễ Tân (17)</li>
+          <li>Câu lạc bộ Múa (18)</li>
+          <li>Câu lạc bộ nhảy (19)</li>
+          <li>Câu lạc bộ truyền thông - CHC (20)</li>
+          <li>Câu lạc bộ tiêu sáo (22)</li>
+        </ul>
+      </div>
+
+      <div class="club-box" data-index="4">
+        <div class="club-thumb" id="clubThumb4"><div class="placeholder">CLB 4 - Ảnh</div></div>
+        <div class="label">IV. Thể dục Thể thao & Giải trí</div>
+        <div class="sub">Các CLB thuộc nhóm này:</div>
+        <input type="file" id="clubFile4" accept="image/*" style="display:none" />
+        <button class="btn" data-club="4">Chèn ảnh</button>
+        <ul class="club-list">
+          <li>Câu lạc bộ thể thao điện tử (21)</li>
+          <li>Câu lạc bộ bóng đá (23)</li>
+          <li>Câu lạc bộ bóng rổ (24)</li>
+          <li>Câu lạc bộ bóng chuyền (25)</li>
+          <li>Câu lạc bộ võ vovinam (26)</li>
+          <li>Câu lạc bộ võ Karate-do (27)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- PAGES: quiz + result -->
+    <div class="pages-wrapper">
+      <!-- Quiz container: pages shown only when quiz started -->
+      <form id="quizForm" class="page" data-page="quiz">
+        <div id="quizPagesContainer"><!-- pages generated dynamically --></div>
+
+        <div class="controls-bottom">
+          <div class="pagination">
+            <button type="button" class="btn" id="prevBtn">Trang trước</button>
+            <div id="pageIndicator" style="padding:8px 12px;border-radius:8px;background:transparent;">Trang 1 / 1</div>
+            <button type="button" class="btn" id="nextBtn">Trang sau</button>
+          </div>
+          <div>
+            <button type="button" class="btn primary" id="submitBtn">Xem kết quả</button>
+            <button type="button" class="btn" id="cancelQuiz">Hủy</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Result page -->
+      <div class="page" data-page="result" id="resultPage" style="display:none;">
+        <div id="printable">
+          <div class="result-card" id="resultCard">
+            <h2>Kết quả MBTI</h2>
+            <div id="studentInfo" style="margin-top:8px;"></div>
+            <div id="resultSummary" style="margin-top:12px;"></div>
+            <div class="result-grid" style="margin-top:12px;">
+              <div class="result-box"><strong>Trục E / I</strong><div id="eiBox">E: 0 ; I: 0</div></div>
+              <div class="result-box"><strong>Trục S / N</strong><div id="snBox">S: 0 ; N: 0</div></div>
+              <div class="result-box"><strong>Trục T / F</strong><div id="tfBox">T: 0 ; F: 0</div></div>
+              <div class="result-box"><strong>Trục J / P</strong><div id="jpBox">J: 0 ; P: 0</div></div>
+            </div>
+            <div class="counts" id="detailDesc" style="margin-top:14px;"></div>
+            <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="printBtn" class="btn primary"><i class="fas fa-print"></i> In kết quả</button>
+              <button type="button" id="backToIntro" class="btn">Về Trang Giới thiệu</button>
+              <button type="button" id="newTest" class="btn">Làm lại</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer style="margin-top:18px; text-align:center; color:rgba(0,0,0,0.5);">Phiên bản demo — MBTI + CLB</footer>
+  </div>
+
+  <!-- Modal nhập thông tin sinh viên -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Thông tin sinh viên (tùy chọn)</h3>
+      <div class="row">
+        <label for="studentName">Tên sinh viên</label>
+        <input id="studentName" type="text" placeholder="Nguyễn Văn A">
+      </div>
+      <div class="row">
+        <label for="studentId">Mã sinh viên</label>
+        <input id="studentId" type="text" placeholder="B20DCCN001">
+      </div>
+      <div class="row">
+        <label for="studentClass">Tên lớp</label>
+        <input id="studentClass" type="text" placeholder="CNTT K64">
+      </div>
+      <div class="row">
+        <label for="studentHobby">Sở thích (ngắn)</label>
+        <textarea id="studentHobby" placeholder="Ví dụ: đọc sách, bóng đá"></textarea>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" id="modalCancel" class="btn">Bỏ qua</button>
+        <button type="button" id="modalSave" class="btn primary">Lưu và bắt đầu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      // ---------- Helper data (questions sets) ----------
+      // 20-câu (như bạn cung cấp)
+      const questions20 = [
+        // E/I
+        {q:"1. Tại một buổi tiệc, bạn sẽ:", a:["A. Giao tiếp với nhiều người (E)","B. Chỉ trò chuyện với vài người thân quen (I)"], val:["E","I"]},
+        {q:"5. Khi gặp người mới, bạn:", a:["A. Hào hứng bắt chuyện (E)","B. Quan sát rồi mới nói chuyện (I)"], val:["E","I"]},
+        {q:"9. Khi mệt mỏi, bạn muốn:", a:["A. Ra ngoài gặp bạn bè (E)","B. Ở nhà nghỉ ngơi một mình (I)"], val:["E","I"]},
+        {q:"13. Bạn cảm thấy năng lượng hơn khi:", a:["A. Trong nhóm đông người (E)","B. Một mình yên tĩnh (I)"], val:["E","I"]},
+        {q:"17. Trong buổi học nhóm, bạn:", a:["A. Nói ngay ý tưởng (E)","B. Nghe trước rồi chia sẻ (I)"], val:["E","I"]},
+        // S/N
+        {q:"2. Bạn chú ý đến:", a:["A. Chi tiết cụ thể (S)","B. Ý tưởng, hình dung (N)"], val:["S","N"]},
+        {q:"6. Khi học điều mới:", a:["A. Cách áp dụng thực tế (S)","B. Nguyên lý, ý tưởng (N)"], val:["S","N"]},
+        {q:"10. Bạn thấy dễ chịu khi:", a:["A. Theo hướng dẫn rõ ràng (S)","B. Tự tìm cách mới (N)"], val:["S","N"]},
+        {q:"14. Khi nhớ lại kỷ niệm:", a:["A. Nhớ chi tiết (S)","B. Nhớ cảm xúc, ý nghĩa (N)"], val:["S","N"]},
+        {q:"18. Khi xem phim:", a:["A. Hành động, hình ảnh (S)","B. Ẩn ý, thông điệp (N)"], val:["S","N"]},
+        // T/F
+        {q:"3. Khi ra quyết định:", a:["A. Lý lẽ, phân tích (T)","B. Cảm xúc, đồng cảm (F)"], val:["T","F"]},
+        {q:"7. Khi góp ý:", a:["A. Nói thẳng (T)","B. Nói khéo (F)"], val:["T","F"]},
+        {q:"11. Bạn coi trọng:", a:["A. Logic, công bằng (T)","B. Hòa hợp, cảm xúc (F)"], val:["T","F"]},
+        {q:"15. Khi người khác buồn:", a:["A. Giúp giải quyết (T)","B. Lắng nghe, an ủi (F)"], val:["T","F"]},
+        {q:"19. Khi bị chỉ trích:", a:["A. Xem có lý không (T)","B. Buồn, tổn thương (F)"], val:["T","F"]},
+        // J/P
+        {q:"4. Bạn thích công việc:", a:["A. Có kế hoạch rõ ràng (J)","B. Tùy hứng linh hoạt (P)"], val:["J","P"]},
+        {q:"8. Làm bài tập lớn:", a:["A. Lên kế hoạch sớm (J)","B. Nước đến chân mới nhảy (P)"], val:["J","P"]},
+        {q:"12. Đời sống hàng ngày:", a:["A. Ngăn nắp, có quy tắc (J)","B. Tự nhiên, thoải mái (P)"], val:["J","P"]},
+        {q:"16. Khi đi chơi:", a:["A. Biết trước lịch trình (J)","B. Diễn ra tự nhiên (P)"], val:["J","P"]},
+        {q:"20. Nhiều việc cần làm:", a:["A. Ghi danh sách theo thứ tự (J)","B. Làm việc nào hứng lên trước (P)"], val:["J","P"]}
+      ];
+
+      // 15-câu (từ phiên bản trước — giữ 15 đầu tiên)
+      const questions15 = questions20.slice(0,15);
+
+      // ---------- UI elements ----------
+      const logoArea = document.getElementById('logoArea');
+      const logoInput = document.getElementById('logoInput');
+      const startImageBox = document.getElementById('startImageBox');
+      const startImageInput = document.getElementById('startImageInput');
+      const clubFileInputs = [null, document.getElementById('clubFile1'), document.getElementById('clubFile2'), document.getElementById('clubFile3'), document.getElementById('clubFile4')];
+      const startBtn = document.getElementById('startBtn');
+      const previewBtn = document.getElementById('previewBtn');
+      const modalBackdrop = document.getElementById('modalBackdrop');
+      const modalCancel = document.getElementById('modalCancel');
+      const modalSave = document.getElementById('modalSave');
+      const studentNameInput = document.getElementById('studentName');
+      const studentIdInput = document.getElementById('studentId');
+      const studentClassInput = document.getElementById('studentClass');
+      const studentHobbyInput = document.getElementById('studentHobby');
+      const pagesWrapper = document.querySelector('.pages-wrapper');
+      const quizForm = document.getElementById('quizForm');
+      const quizPagesContainer = document.getElementById('quizPagesContainer');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const pageIndicator = document.getElementById('pageIndicator');
+      const submitBtn = document.getElementById('submitBtn');
+      const cancelQuiz = document.getElementById('cancelQuiz');
+      const resultPage = document.getElementById('resultPage');
+      const backToIntro = document.getElementById('backToIntro');
+      const newTest = document.getElementById('newTest');
+      const printBtn = document.getElementById('printBtn');
+      const darkToggle = document.getElementById('darkToggle');
+      const clubThumbs = [null, document.getElementById('clubThumb1'), document.getElementById('clubThumb2'), document.getElementById('clubThumb3'), document.getElementById('clubThumb4')];
+
+      let studentInfo = null;
+      let currentQSet = '20'; // '20' or '15'
+      let currentQuestions = [];
+      let questionsPerPage = 5; // show 5 questions per page
+      let totalPages = 1;
+      let currentPageIndex = 0; // 0..totalPages-1
+
+      // ---------- image uploads ----------
+      logoArea.addEventListener('click', ()=> logoInput.click());
+      logoInput.addEventListener('change', e=>{
+        const f = e.target.files[0]; if(!f) return;
+        const url = URL.createObjectURL(f);
+        logoArea.innerHTML = ''; const img = document.createElement('img'); img.src = url; img.alt='Logo'; logoArea.appendChild(img);
+      });
+
+      startImageBox.addEventListener('click', ()=> startImageInput.click());
+      startImageInput.addEventListener('change', e=>{
+        const f = e.target.files[0]; if(!f) return;
+        const url = URL.createObjectURL(f);
+        startImageBox.innerHTML = ''; const img = document.createElement('img'); img.src = url; img.alt='Start'; startImageBox.appendChild(img);
+      });
+
+      for(let i=1;i<=4;i++){
+        const btn = document.querySelector('[data-club="'+i+'"]');
+        btn.addEventListener('click', ()=> clubFileInputs[i].click());
+        clubFileInputs[i].addEventListener('change', e=>{
+          const f = e.target.files[0]; if(!f) return;
+          const url = URL.createObjectURL(f); clubThumbs[i].innerHTML=''; const img = document.createElement('img'); img.src=url; img.alt='CLB'+i; clubThumbs[i].appendChild(img);
+        });
+      }
+
+      // preview button scrolls to clubs
+      previewBtn.addEventListener('click', ()=> document.querySelector('.club-grid').scrollIntoView({behavior:'smooth'}));
+
+      // dark toggle
+      darkToggle.addEventListener('click', ()=> document.documentElement.classList.toggle('dark-mode'));
+
+      // ---------- Start quiz flow ----------
+      startBtn.addEventListener('click', ()=>{
+        // read user's selection for qset
+        const qsetEl = document.querySelector('input[name="qset"]:checked');
+        currentQSet = qsetEl ? qsetEl.value : '20';
+        // open modal
+        openModal();
+      });
+
+      function openModal(){
+        // prefill if exists
+        if(studentInfo){
+          studentNameInput.value = studentInfo.name || '';
+          studentIdInput.value = studentInfo.id || '';
+          studentClassInput.value = studentInfo.className || '';
+          studentHobbyInput.value = studentInfo.hobby || '';
+        } else {
+          studentNameInput.value = ''; studentIdInput.value=''; studentClassInput.value=''; studentHobbyInput.value='';
+        }
+        modalBackdrop.style.display = 'flex';
+        modalBackdrop.setAttribute('aria-hidden','false');
+        studentNameInput.focus();
+      }
+      function closeModal(){ modalBackdrop.style.display = 'none'; modalBackdrop.setAttribute('aria-hidden','true'); }
+
+      modalCancel.addEventListener('click', ()=> { studentInfo=null; closeModal(); });
+      modalSave.addEventListener('click', ()=>{
+        studentInfo = {
+          name: studentNameInput.value.trim(),
+          id: studentIdInput.value.trim(),
+          className: studentClassInput.value.trim(),
+          hobby: studentHobbyInput.value.trim()
+        };
+        closeModal();
+        startQuiz();
+      });
+
+      // ---------- Quiz generation ----------
+      function startQuiz(){
+        // choose question set
+        currentQuestions = (currentQSet === '15') ? questions15.slice() : questions20.slice();
+        // generate quiz pages: chunks of questionsPerPage
+        quizPagesContainer.innerHTML = '';
+        const totalQ = currentQuestions.length;
+        totalPages = Math.ceil(totalQ / questionsPerPage);
+        currentPageIndex = 0;
+
+        for(let p=0;p<totalPages;p++){
+          const pageDiv = document.createElement('div');
+          pageDiv.className = 'page quiz-page';
+          pageDiv.dataset.pageIndex = p;
+          const start = p * questionsPerPage;
+          const end = Math.min(start + questionsPerPage, totalQ);
+          for(let i=start;i<end;i++){
+            const idx = i+1;
+            const qObj = currentQuestions[i];
+            const qDiv = document.createElement('div');
+            qDiv.className = 'question';
+            const pEl = document.createElement('p'); pEl.innerHTML = `<strong>${idx}. ${escapeHtml(qObj.q)}</strong>`;
+            qDiv.appendChild(pEl);
+            const answersDiv = document.createElement('div');
+            answersDiv.className = 'answers';
+            // two options
+            for(let k=0;k<2;k++){
+              const id = `q${idx}_opt${k}`;
+              const label = document.createElement('label');
+              label.innerHTML = `<input type="radio" name="q${idx}" value="${qObj.val[k]}" id="${id}" /> ${escapeHtml(qObj.a[k])}`;
+              answersDiv.appendChild(label);
+            }
+            qDiv.appendChild(answersDiv);
+            pageDiv.appendChild(qDiv);
+          }
+          quizPagesContainer.appendChild(pageDiv);
+        }
+        // show quiz form page
+        document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+        quizForm.classList.add('active');
+        document.querySelector('[data-page="quiz"]').style.display = 'block';
+        updatePaginationUI();
+        scrollToTop();
+      }
+
+      function updatePaginationUI(){
+        pageIndicator.textContent = `Trang ${currentPageIndex+1} / ${totalPages}`;
+        prevBtn.disabled = currentPageIndex === 0;
+        nextBtn.disabled = currentPageIndex === (totalPages-1);
+        // show only current quiz page
+        document.querySelectorAll('.quiz-page').forEach(p=>{
+          p.style.display = (Number(p.dataset.pageIndex) === currentPageIndex) ? 'block' : 'none';
+        });
+      }
+
+      prevBtn.addEventListener('click', ()=> {
+        if(currentPageIndex>0) currentPageIndex--;
+        updatePaginationUI(); scrollToTop();
+      });
+      nextBtn.addEventListener('click', ()=> {
+        if(currentPageIndex < totalPages-1) currentPageIndex++;
+        updatePaginationUI(); scrollToTop();
+      });
+
+      cancelQuiz.addEventListener('click', ()=> {
+        if(confirm('Bạn có chắc muốn hủy bài kiểm tra và về Trang Giới thiệu?')) {
+          // hide quiz, show intro (scroll to top)
+          document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+          quizForm.classList.remove('active');
+          document.querySelector('[data-page="quiz"]').style.display = 'none';
+          scrollToTop();
+        }
+      });
+
+      // ---------- Calculate MBTI and show result ----------
+      submitBtn.addEventListener('click', ()=>{
+        // gather answers
+        const formData = new FormData(quizForm);
+        const answered = Array.from(formData.keys()).length;
+        if(answered < currentQuestions.length){
+          alert(`Bạn chưa trả lời đủ ${currentQuestions.length} câu. Hãy trả lời hết trước khi xem kết quả.`);
+          return;
+        }
+        const counts = {E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+        for(const [k,v] of formData.entries()){
+          if(counts.hasOwnProperty(v)) counts[v] += 1;
+        }
+        const ei = counts.E >= counts.I ? 'E' : 'I';
+        const sn = counts.S >= counts.N ? 'S' : 'N';
+        const tf = counts.T >= counts.F ? 'T' : 'F';
+        const jp = counts.J >= counts.P ? 'J' : 'P';
+        const type = `${ei}${sn}${tf}${jp}`;
+
+        // show result page
+        document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+        resultPage.style.display = 'block';
+        resultPage.classList.add('active');
+
+        const descriptions = {
+          'ISTJ':'Thực tế, có trách nhiệm, tổ chức',
+          'ISFJ':'Chu đáo, trung thành, quan tâm người khác',
+          'INFJ':'Tầm nhìn, sâu sắc, tận tâm',
+          'INTJ':'Chiến lược, độc lập, phân tích',
+          'ISTP':'Thực tế, linh hoạt, giải quyết vấn đề',
+          'ISFP':'Âm thầm, nghệ thuật, dễ thích nghi',
+          'INFP':'Lý tưởng, đồng cảm, sáng tạo',
+          'INTP':'Tư duy, tò mò, phân tích',
+          'ESTP':'Năng động, thực tế, thích mạo hiểm',
+          'ESFP':'Sôi nổi, sống động, thích chia sẻ',
+          'ENFP':'Sáng tạo, nhiệt tình, tư duy tương lai',
+          'ENTP':'Sáng tạo, tranh luận, đổi mới',
+          'ESTJ':'Quyết đoán, tổ chức, lãnh đạo',
+          'ESFJ':'Quan tâm, hòa đồng, hỗ trợ',
+          'ENFJ':'Khích lệ, truyền cảm hứng, xã hội',
+          'ENTJ':'Lãnh đạo, quyết đoán, chiến lược'
+        };
+        const desc = descriptions[type] || 'Mô tả tổng quát';
+
+        const studentInfoDiv = document.getElementById('studentInfo');
+        if(studentInfo && (studentInfo.name || studentInfo.id || studentInfo.className || studentInfo.hobby)){
+          let html = '<strong>Thông tin sinh viên</strong><div style="margin-top:6px;">';
+          if(studentInfo.name) html += 'Họ tên: ' + escapeHtml(studentInfo.name) + '<br>';
+          if(studentInfo.id) html += 'Mã SV: ' + escapeHtml(studentInfo.id) + '<br>';
+          if(studentInfo.className) html += 'Lớp: ' + escapeHtml(studentInfo.className) + '<br>';
+          if(studentInfo.hobby) html += 'Sở thích: ' + escapeHtml(studentInfo.hobby) + '<br>';
+          html += '</div>';
+          studentInfoDiv.innerHTML = html;
+        } else studentInfoDiv.innerHTML = '';
+
+        document.getElementById('resultSummary').innerHTML = '<strong>Kiểu của bạn: ' + type + '</strong><div style="margin-top:8px;">' + desc + '</div>';
+        document.getElementById('eiBox').textContent = 'E: ' + counts.E + ' ; I: ' + counts.I;
+        document.getElementById('snBox').textContent = 'S: ' + counts.S + ' ; N: ' + counts.N;
+        document.getElementById('tfBox').textContent = 'T: ' + counts.T + ' ; F: ' + counts.F;
+        document.getElementById('jpBox').textContent = 'J: ' + counts.J + ' ; P: ' + counts.P;
+        document.getElementById('detailDesc').innerHTML = '<strong>Chi tiết số lần chọn:</strong><br>'
+          + 'E: ' + counts.E + ' ; I: ' + counts.I + '<br>'
+          + 'S: ' + counts.S + ' ; N: ' + counts.N + '<br>'
+          + 'T: ' + counts.T + ' ; F: ' + counts.F + '<br>'
+          + 'J: ' + counts.J + ' ; P: ' + counts.P;
+
+        scrollToTop();
+      });
+
+      backToIntro.addEventListener('click', ()=> {
+        // hide result and quiz, show intro area
+        document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+        resultPage.classList.remove('active');
+        // scroll up to intro
+        window.scrollTo({top:0,behavior:'smooth'});
+      });
+
+      newTest.addEventListener('click', ()=> {
+        // reset everything to intro
+        quizPagesContainer.innerHTML = '';
+        document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+        resultPage.classList.remove('active');
+        document.querySelector('[data-page="quiz"]').style.display = 'none';
+        studentInfo = null;
+        scrollToTop();
+      });
+
+      printBtn.addEventListener('click', ()=> window.print());
+
+      // ---------- Utilities ----------
+      function scrollToTop(){ window.scrollTo({top:0,behavior:'smooth'}); }
+      function escapeHtml(str){ return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+      // init: hide quiz/result
+      document.querySelector('[data-page="quiz"]').style.display = 'none';
+      resultPage.style.display = 'none';
+    })();
+  </script>
+</body>
+</html>
